@@ -16,7 +16,7 @@ export const GlowShader = {
     void main() {
       vec3 vNormal = normalize(normalMatrix * normal);
       vec3 vNormel = normalize(normalMatrix * viewVector);
-      intensity = pow(c - dot(vNormal, vNormel), p);
+      intensity = pow(max(0.0, c - dot(vNormal, vNormel)), p);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }
   `,
