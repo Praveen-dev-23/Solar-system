@@ -86,7 +86,7 @@ export const BlackHoleShader = {
       
       // Core gas density profile: dense inside, tapering off towards edge
       float density = sin(t * 3.14159);
-      density = pow(density, 1.5) * (0.3 + 0.7 * finalNoise);
+      density = pow(max(0.0, density), 1.5) * (0.3 + 0.7 * finalNoise);
       
       // Accretion disk colors: hotter/purple near singularity, cooler/blue further out
       vec3 color = mix(uColorInner, uColorOuter, t);

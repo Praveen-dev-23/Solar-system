@@ -23,8 +23,8 @@ export default function CameraController({ focusedPlanetId, planetSize = 1, onTr
       firstFrame.current = true
       
       // Calculate a comfortable visual scale factor so planets do not fill the screen
-      const sizeFactor = focusedPlanetId === 'sun' ? 3.5 : 5.2
-      const offsetDistance = planetSize * sizeFactor + 3.5
+      const sizeFactor = focusedPlanetId === 'sun' ? 5.0 : 8.0
+      const offsetDistance = planetSize * sizeFactor + 5.0
       
       if (focusedPlanetId) {
         manualOffset.current.set(offsetDistance, offsetDistance * 0.35, offsetDistance)

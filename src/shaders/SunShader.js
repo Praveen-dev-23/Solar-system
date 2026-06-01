@@ -125,7 +125,7 @@ export const SunShader = {
       
       // Fresnel rim highlight
       float fresnel = 1.0 - max(0.0, dot(vNormal, vec3(0.0, 0.0, 1.0)));
-      color = mix(color, uColorCorona, pow(fresnel, 2.5) * 0.6);
+      color = mix(color, uColorCorona, pow(max(0.0, fresnel), 2.5) * 0.6);
       
       gl_FragColor = vec4(color, 1.0);
     }
