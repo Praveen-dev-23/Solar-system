@@ -67,8 +67,9 @@ export default function CameraController({ focusedPlanetId, planetSize = 1, onTr
       controls.update()
       
       // Check if close enough to terminate transition phase
-      if (camera.position.distanceTo(idealCamPos) < 0.15 && controls.target.distanceTo(targetPos) < 0.15) {
+      if (camera.position.distanceTo(idealCamPos) < 0.08 && controls.target.distanceTo(targetPos) < 0.08) {
         isTransitioning.current = false
+        firstFrame.current = true // Align tracking reference on completion
         if (onTransitionComplete) onTransitionComplete()
       }
     } else {
@@ -94,7 +95,7 @@ export default function CameraController({ focusedPlanetId, planetSize = 1, onTr
     // Save active position for next frame's displacement calculation
     prevTargetPos.current.copy(targetPos)
     firstFrame.current = false
-  })
+  }, 1)
 
   return null
 }
