@@ -68,7 +68,7 @@ export default function SolarSystemCanvas({
     <div className="w-full h-full cursor-grab active:cursor-grabbing select-none" onDoubleClick={handleDoubleClick}>
       <Canvas
         shadows
-        gl={{ antialias: true, logarithmicDepthBuffer: true }}
+        gl={{ antialias: true, logarithmicDepthBuffer: false }}
         camera={{ position: [0, 32, 42], fov: 45, near: 0.1, far: 1000 }}
       >
         <color attach="background" args={['#010103']} />

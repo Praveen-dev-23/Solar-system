@@ -7,24 +7,27 @@ export default function CameraController({ focusedPlanetId, planetSize = 1, onTr
   
   // Keep track of state transitions
   const isTransitioning = useRef(false)
-  const transitionTime = useRef(0)
   const lastTargetId = useRef(null)
   
   // Store offset for when the user orbits manually around a moving planet
   const manualOffset = useRef(new THREE.Vector3(10, 5, 10))
 
+  // Track the previous target position to compute displacement delta
+  const prevTargetPos = useRef(new THREE.Vector3())
+  const firstFrame = useRef(true)
+
   useEffect(() => {
     if (focusedPlanetId !== lastTargetId.current) {
       isTransitioning.current = true
-      transitionTime.current = 0
       lastTargetId.current = focusedPlanetId
+      firstFrame.current = true
       
-      // Calculate initial zoom offset based on planet size
-      const sizeFactor = focusedPlanetId === 'sun' ? 2.5 : 4.0
-      const offsetDistance = Math.max(2.0, planetSize * sizeFactor)
+      // Calculate a comfortable visual scale factor so planets do not fill the screen
+      const sizeFactor = focusedPlanetId === 'sun' ? 3.5 : 5.2
+      const offsetDistance = planetSize * sizeFactor + 3.5
       
       if (focusedPlanetId) {
-        manualOffset.current.set(offsetDistance, offsetDistance * 0.4, offsetDistance)
+        manualOffset.current.set(offsetDistance, offsetDistance * 0.35, offsetDistance)
       } else {
         // Return to overview camera settings
         manualOffset.current.set(0, 32, 42)
@@ -32,7 +35,7 @@ export default function CameraController({ focusedPlanetId, planetSize = 1, onTr
     }
   }, [focusedPlanetId, planetSize])
 
-  useFrame((state, delta) => {
+  useFrame((state) => {
     // Locate the OrbitControls attached to the Canvas
     const controls = state.controls
     if (!controls) return
@@ -51,9 +54,7 @@ export default function CameraController({ focusedPlanetId, planetSize = 1, onTr
     }
 
     if (isTransitioning.current) {
-      transitionTime.current += delta * 1.5 // 1.5 seconds transition
-      
-      // Calculate target camera coordinate
+      // Transition phase: Smoothly interpolate controls.target and camera.position
       const idealCamPos = new THREE.Vector3().copy(targetPos).add(manualOffset.current)
       
       // Lerp OrbitControls target to focused planet position
@@ -62,25 +63,37 @@ export default function CameraController({ focusedPlanetId, planetSize = 1, onTr
       // Lerp Camera position to zoom view
       camera.position.lerp(idealCamPos, 0.08)
       
+      // Sync controls internal matrix
+      controls.update()
+      
       // Check if close enough to terminate transition phase
-      if (camera.position.distanceTo(idealCamPos) < 0.1 && controls.target.distanceTo(targetPos) < 0.1) {
+      if (camera.position.distanceTo(idealCamPos) < 0.15 && controls.target.distanceTo(targetPos) < 0.15) {
         isTransitioning.current = false
         if (onTransitionComplete) onTransitionComplete()
       }
     } else {
-      // Tracking state: The controls target follows the planet's orbit exactly
-      controls.target.copy(targetPos)
-      
+      // Tracking state: Apply displacement diff to keep camera locked to orbital movement
       if (focusedPlanetId) {
-        // Keep camera locked to the planet's movement by applying the user-controlled offset
-        const currentCamOffset = new THREE.Vector3().copy(camera.position).sub(targetPos)
-        camera.position.copy(targetPos).add(currentCamOffset)
+        if (!firstFrame.current) {
+          const displacement = new THREE.Vector3().copy(targetPos).sub(prevTargetPos.current)
+          // Shift the camera by the exact same world offset the planet moved
+          camera.position.add(displacement)
+        }
+        controls.target.copy(targetPos)
       } else {
         // Idle overview camera damping
         const overviewPos = new THREE.Vector3(0, 32, 42)
         camera.position.lerp(overviewPos, 0.02)
+        controls.target.lerp(targetPos, 0.02)
       }
+      
+      // Update controls immediately to avoid snapping/flickering loops
+      controls.update()
     }
+
+    // Save active position for next frame's displacement calculation
+    prevTargetPos.current.copy(targetPos)
+    firstFrame.current = false
   })
 
   return null
